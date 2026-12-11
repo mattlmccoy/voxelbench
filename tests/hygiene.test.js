@@ -8,8 +8,6 @@ const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const BANNED_EXT = ['.tif', '.tiff', '.raw', '.npy', '.npz', '.vol', '.pdf', '.png', '.jpg'];
-// The welcome figure is step 9 drawn on the synthetic doped-core demo scan (no lab data); every other image stays banned.
-const ALLOWED_IMAGES = ['app/welcome_figure.png'];
 const MAX_BYTES = 2 * 1024 * 1024;
 const { BANNED_TEXT, checkHistory } = require('../tools/banned.js');
 const os = require('node:os');
@@ -29,7 +27,7 @@ function files() {
 }
 
 test('no scan or image files', () => {
-  const bad = files().filter((f) => BANNED_EXT.includes(path.extname(f).toLowerCase()) && !ALLOWED_IMAGES.includes(f.split(path.sep).join('/')));
+  const bad = files().filter((f) => BANNED_EXT.includes(path.extname(f).toLowerCase()));
   assert.deepEqual(bad, []);
 });
 

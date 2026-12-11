@@ -26,8 +26,8 @@
     <main class="libmain">
       <p class="notice" id="libNotice" hidden></p>
       <section class="welcome" id="libIntro">
-        <h1>Measure pores, density and doped regions in CT scans</h1>
-        <p class="lede">Runs in your browser. Scans stay on your drive; nothing is uploaded.</p>
+        <h1>Welcome to VoxelBench</h1>
+        <p class="lede">Measure porosity and density in CT scans, right in your browser.<br>Scans stay on your drive; nothing is uploaded.</p>
         <button id="libPickHero" class="primary big">Choose your scan drive…</button>
         <p class="muted hint">The drive or folder that holds your CT scan folders.</p>
         <p class="drivelabel muted" id="driveLabel" hidden>Used on this laptop</p>
@@ -43,7 +43,6 @@
         <details class="demomenu" id="libDemos"><summary class="link quiet">Try a demo scan</summary><div class="demolist"><button id="trySynthetic" title="A generated 160-voxel cube with 40 known pores; nothing to download">Synthetic test scan</button><button id="trySyntheticDense" title="A 16 mm cylinder at 0.1 mm voxels, its middle 30 % of the length 10 % denser and its pores kept away from the ends, for trying gray-value zones">With a dense band</button><button id="trySyntheticPhantoms" title="The same scan with two phantom rods (0.50 and 1.40 g/cm³) for trying the density calibration">With phantom rods</button><button id="trySyntheticFiller" title="The synthetic scan with 50 bright spheres and 20 short fibers lying within 8° of x, for trying the filler analysis">With filler</button><button id="trySyntheticDoped" title="A 16 mm cube at 0.08 mm voxels: a cylinder whose middle reads 14 % denser (a doped core) with a porous crust on top, clusters of clumps and enclosed pores, for trying the 3D figure">With a doped core</button><button id="trySyntheticCad" title="A generated L-shaped part, shrunk 3 % with its upright bent 0.12 mm, and its nominal STL, for trying the CAD comparison">With a CAD model</button></div></details>
         <button class="link quiet" id="tourStartup" type="button" title="Walks through the eight steps on generated test scans with known answers">Guided tour</button>
       </div>
-      <figure class="welcomefig"><img src="welcome_figure.png" width="765" height="678" alt="A cylinder cut open on its near quarter: porous doped top, dense doped melt with red gas pockets and a green clump, natural material melted on, a 5 mm bar and the E-field arrow"><figcaption>Step 9 on the doped-core demo scan</figcaption></figure>
       <p class="notice" id="libHint" hidden>Click a scan to see its details.</p>
       <p class="libstatus mono" id="libStatus" role="status"></p>
       <div class="libactions" id="libActions" role="group" aria-label="Act on several scans" hidden>
