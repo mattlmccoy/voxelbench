@@ -575,6 +575,13 @@ html .library .welcome button.big { font-size: 15px; padding: 10px 24px; }
 .libdialog h2 { margin: 0 0 8px; font-size: 16px; }
 .libdialog p { margin: 4px 0; overflow-wrap: anywhere; }
 .libdialog .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.svdialog { width: min(560px, calc(100vw - 32px)); }
+.svdialog canvas { display: block; width: 100%; max-height: 220px; object-fit: contain; background: var(--image-bg); border-radius: var(--radius); }
+.svgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+.svgrid label, .svchecks label, .svholds label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.svchecks, .svholds { display: grid; gap: 4px; margin-top: 8px; }
+.svholds .off { opacity: .45; }
+.svdialog .svleft { justify-content: flex-start; }
 .libquestions { display: grid; gap: 4px; max-height: 50vh; overflow: auto; }
 .libq { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); align-items: center; gap: 8px; }
 .libq b { overflow-wrap: anywhere; }

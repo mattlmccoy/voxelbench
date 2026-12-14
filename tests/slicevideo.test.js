@@ -65,3 +65,6 @@ test('video type: MP4 first, WebM with a warning, none is null', () => {
 test('video type: MP4 with the avc1 codec is tried first', () => {
   assert.deepEqual(SV.pickVideoType((t) => t === 'video/mp4;codecs=avc1'), { mime: 'video/mp4;codecs=avc1', ext: 'mp4', warn: null });
 });
+test('output file name: scan, plane, axis and range, then the extension', () => {
+  assert.equal(SV.videoName({ scan: 'demo', plane: 'XY', axis: 'z', first: 12, last: 340, ext: 'mp4' }), 'demo_XY_z12-340.mp4');
+});

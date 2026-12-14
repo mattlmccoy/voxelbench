@@ -92,6 +92,9 @@
   /** A PNG name that sorts in playing order: frame number first, zero-padded to the digits of total. */
   const frameName = ({ scan, plane, axis, slice, index, total }) => `${scan}_${String(index).padStart(String(total).length, '0')}_${plane}_${axis}${slice}.png`;
 
+  /** The saved file name: scan, plane, axis and the slice range played. */
+  const videoName = ({ scan, plane, axis, first, last, ext }) => `${scan}_${plane}_${axis}${first}-${last}.${ext}`;
+
   /** The best container the browser can record (isSupported is MediaRecorder.isTypeSupported), or null. */
   function pickVideoType(isSupported) {
     for (const mime of ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']) {
@@ -101,5 +104,5 @@
     return null;
   }
 
-  return { PRESETS, framePlan, frameSize, estimateBytes, locator, partExtent, bookmarkHolds, frameName, pickVideoType };
+  return { PRESETS, framePlan, frameSize, estimateBytes, locator, partExtent, bookmarkHolds, frameName, videoName, pickVideoType };
 }));
