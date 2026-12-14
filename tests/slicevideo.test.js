@@ -68,3 +68,9 @@ test('video type: MP4 with the avc1 codec is tried first', () => {
 test('output file name: scan, plane, axis and range, then the extension', () => {
   assert.equal(SV.videoName({ scan: 'demo', plane: 'XY', axis: 'z', first: 12, last: 340, ext: 'mp4' }), 'demo_XY_z12-340.mp4');
 });
+
+test('nextSleep carries overshoot forward: sleeps the time still owed, never negative', () => {
+  assert.equal(SV.nextSleep(1000 / 60, 0), 1000 / 60);
+  assert.ok(Math.abs(SV.nextSleep(2000 / 60, 1000 / 60 + 1.2) - (1000 / 60 - 1.2)) < 1e-9);
+  assert.equal(SV.nextSleep(10, 25), 0);
+});

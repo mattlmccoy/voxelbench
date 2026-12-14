@@ -33,6 +33,9 @@
     return { frames, count, seconds: count / fps };
   }
 
+  /** How long to sleep so the video keeps its length: the time owed so far (due) minus the time already spent resumed (played), both ms. */
+  const nextSleep = (due, played) => Math.max(0, due - played);
+
   /** The video frame size for a preset, from the full-resolution frame (slice plus footer): never upscaled, even sides. */
   function frameSize({ width, height, preset }) {
     const box = PRESETS[preset].box;
@@ -104,5 +107,5 @@
     return null;
   }
 
-  return { PRESETS, framePlan, frameSize, estimateBytes, locator, partExtent, bookmarkHolds, frameName, videoName, pickVideoType };
+  return { PRESETS, framePlan, nextSleep, frameSize, estimateBytes, locator, partExtent, bookmarkHolds, frameName, videoName, pickVideoType };
 }));

@@ -16,8 +16,9 @@
     const axis = $('svAxis').value, depth = depthOf(axis), scan = state.folder;
     const int = (id, lo, hi, dflt) => { const v = Math.round(Number($(id).value)); return Number.isFinite(v) && $(id).value !== '' ? Math.min(hi, Math.max(lo, v)) : dflt; };
     const first = int('svFirst', 0, depth - 1, 0), last = int('svLast', first, depth - 1, depth - 1), step = int('svStep', 1, depth, 1), fps = int('svFps', 1, 60, 24);
-    const s = { axis, plane: PLANE[axis], depth, scan, first, last, fps, preset: $('svPreset').value, pingPong: $('svPing').checked, locator: $('svLocator').checked, zip: $('svZip').checked };
-    s.plan = V.framePlan({ first, last, step, fps, pingPong: s.pingPong, holds: holds.filter((h) => h.on).map((h) => h.slice) });
+    const hv = Number($('svHoldSecs').value), holdSeconds = Number.isFinite(hv) && $('svHoldSecs').value !== '' ? Math.min(10, Math.max(0.5, hv)) : 2;
+    const s = { axis, plane: PLANE[axis], depth, scan, first, last, fps, holdSeconds, preset: $('svPreset').value, pingPong: $('svPing').checked, locator: $('svLocator').checked, zip: $('svZip').checked };
+    s.plan = V.framePlan({ first, last, step, fps, holdSeconds, pingPong: s.pingPong, holds: holds.filter((h) => h.on).map((h) => h.slice) });
     return s;
   }
   const frameCanvas = (s, slice) => App.sliceCanvas(s.plane, slice, { locator: s.locator ? V.locator({ axis: s.axis, slice, depth: s.depth, dims: state.dims }) : null });
@@ -25,11 +26,14 @@
   function renderHolds(s) {
     const box = $('svHolds');
     box.textContent = '';
+    $('svHoldHead').hidden = !holds.length;
+    $('svHoldLabel').textContent = `Pause on (${s.holdSeconds} s each)`;
+    const shown = s.plan.frames.map((f) => f.slice);
     holds.forEach((h) => {
-      const out = h.slice < s.first || h.slice > s.last, label = document.createElement('label'), cb = document.createElement('input');
+      const out = h.slice < s.first || h.slice > s.last, used = out ? h.slice : shown.reduce((b, v) => (Math.abs(v - h.slice) < Math.abs(b - h.slice) ? v : b), shown[0]), label = document.createElement('label'), cb = document.createElement('input');
       cb.type = 'checkbox'; cb.checked = h.on; cb.addEventListener('change', () => { h.on = cb.checked; refresh(); });
-      label.className = out ? 'off' : ''; label.title = out ? 'Outside the range, so it is not used' : '';
-      label.append(cb, `${h.name}, slice ${h.slice}`);
+      label.className = out ? 'off' : ''; label.title = out ? 'Outside the range, so it is not used' : used !== h.slice ? `Bookmarked at slice ${h.slice}` : '';
+      label.append(cb, `${h.name}, slice ${used}`);
       box.append(label);
     });
   }
@@ -37,14 +41,15 @@
     if (!state.dims) return;
     const s = read(), { count, seconds } = s.plan;
     renderHolds(s);
-    $('svLine').textContent = `${seconds.toFixed(1)} s · ${count} frames · about ${(V.estimateBytes({ seconds, preset: s.preset }) / 1e6).toFixed(0)} MB`;
+    const mb = V.estimateBytes({ seconds, preset: s.preset }) / 1e6;
+    $('svLine').textContent = `${seconds.toFixed(1)} s · ${count} video frames · up to about ${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
     $('svGo').disabled = !!job;
     play();
   }
   function syncExtent() {
     const ok = modelToken === state.loadToken;
     $('svExtent').disabled = !ok || !!job;
-    $('svExtent').title = ok ? 'Narrow the range to the slices the part touches' : 'Segment pores first to find the part';
+    $('svExtent').title = ok ? 'Narrow the range to the slices the part touches' : 'Waiting for the part model; it is built when a scan opens';
   }
 
   // ---------- preview ----------
@@ -80,11 +85,15 @@
     rec.onerror = (e) => { failure = (e.error && e.error.message) || 'the recorder failed'; };
     try {
       rec.start(); rec.pause();
+      let due = 0, played = 0; // ms owed vs. spent resumed, so each sleep's overshoot is taken off the next
       for (let i = 0; i < n && alive(token) && !failure; i++) {
         if (document.hidden) { job.cancel = true; job.why = 'Recording stopped: keep this tab in front while it records. Nothing was saved.'; break; }
-        say(`Frame ${i + 1} of ${n}`);
+        say(`Drawing image ${i + 1} of ${n}`);
         g.drawImage(i ? frameCanvas(s, frames[i].slice) : first, 0, 0, width, height);
-        rec.resume(); track.requestFrame(); await sleep(frames[i].repeats * 1000 / s.fps); rec.pause();
+        due += frames[i].repeats * 1000 / s.fps;
+        const t = performance.now();
+        rec.resume(); if (track.requestFrame) track.requestFrame(); await sleep(V.nextSleep(due, played)); rec.pause();
+        played += performance.now() - t;
       }
     } finally {
       if (rec.state !== 'inactive') { if (rec.state === 'paused') rec.resume(); rec.stop(); await stopped; }
@@ -105,7 +114,7 @@
   async function* pngs(s, token) {
     const frames = s.plan.frames, n = frames.length;
     for (let i = 0; i < n && alive(token); i++) {
-      say(`ZIP: frame ${i + 1} of ${n}`);
+      say(`ZIP: image ${i + 1} of ${n}`);
       const blob = await new Promise((r) => frameCanvas(s, frames[i].slice).toBlob(r, 'image/png'));
       yield { name: V.frameName({ scan: s.scan, plane: s.plane, axis: s.axis, slice: frames[i].slice, index: i + 1, total: n }), bytes: new Uint8Array(await blob.arrayBuffer()) };
     }
@@ -127,9 +136,9 @@
       const notes = [];
       if (video) notes.push(await put(V.videoName({ ...base, ext: type.ext }), video));
       if (video && type.warn) notes.push(type.warn);
-      if (video && s.zip) {
+      if (video && s.zip && notes[0] !== 'Save canceled.') {
         const zip = await E.zipFiles(pngs(s, token));
-        notes.push(alive(token) ? await put(V.videoName({ ...base, ext: 'zip' }), zip) : job.why);
+        notes.push(alive(token) ? await put(V.videoName({ ...base, ext: 'zip' }), zip) : 'ZIP canceled.');
       }
       say(video ? notes.join(' ') : job.why);
     } catch (e) {
@@ -171,7 +180,7 @@
     say('Finding the part…');
     try {
       const r = await App.callWorker('partMask', App.bodyArgs());
-      if (token !== state.loadToken) return;
+      if (token !== state.loadToken || $('svAxis').value !== s.axis) return;
       const e = V.partExtent({ mask: r.mask, dims: r.dims, bin: r.bin, axis: s.axis, depth: s.depth });
       if (!e) { say('No part found.'); return; }
       $('svFirst').value = e.first; $('svLast').value = e.last; say(`Part runs from slice ${e.first} to ${e.last}.`);

@@ -93,13 +93,13 @@
       <label>Speed <input type="number" id="svFps" min="1" max="60" step="1" value="24"> frames/s</label>
       <label>Size <select id="svPreset"><option value="talk">Talk, up to 1920 × 1080</option><option value="email">Email, up to 1280 × 720</option><option value="full">Full size</option></select></label>
     </div>
-    <div class="row svleft"><button type="button" id="svExtent" disabled title="Segment pores first to find the part">Use part extent</button></div>
+    <div class="row svleft"><button type="button" id="svExtent" disabled title="Waiting for the part model; it is built when a scan opens">Use part extent</button></div>
     <div class="svchecks">
       <label><input type="checkbox" id="svPing" checked> Back and forth</label>
       <label><input type="checkbox" id="svLocator" checked> Show where the slice is</label>
       <label><input type="checkbox" id="svZip"> Also save the frames as a ZIP of PNGs</label>
     </div>
-    <p class="muted">Pause on (2 s each)</p>
+    <div class="row svleft" id="svHoldHead"><span class="muted" id="svHoldLabel">Pause on (2 s each)</span> <label>Pause for <input type="number" id="svHoldSecs" min="0.5" max="10" step="0.5" value="2"> s</label></div>
     <div class="svholds" id="svHolds"></div>
     <div class="row svleft"><button type="button" id="svAddHold">+ Current slice</button></div>
     <p class="mono" id="svLine"></p>
