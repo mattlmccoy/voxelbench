@@ -41,7 +41,7 @@
     if (!state.dims) return;
     const s = read(), { count, seconds } = s.plan;
     renderHolds(s);
-    const mb = V.estimateBytes({ seconds, preset: s.preset }) / 1e6;
+    const mb = V.estimateBytes({ seconds, frames: count, preset: s.preset }) / 1e6;
     $('svLine').textContent = `${seconds.toFixed(1)} s · ${count} video frames · up to about ${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
     $('svGo').disabled = !!job;
     play();

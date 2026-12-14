@@ -32,7 +32,13 @@ test('frame size: never upscales; full only rounds to even', () => {
   assert.deepEqual(SV.frameSize({ width: 999, height: 701, preset: 'full' }), { width: 998, height: 700, scale: 1 });
   assert.deepEqual(SV.frameSize({ width: 2000, height: 2128, preset: 'email' }).height, 720);
 });
-test('estimate: 31 s at talk is 31 MB', () => assert.equal(SV.estimateBytes({ seconds: 31, preset: 'talk' }), 31e6));
+test('estimate: 31 s at talk is 31 MB', () => assert.equal(SV.estimateBytes({ seconds: 31, frames: 744, preset: 'talk' }), 31e6));
+// The browser's encoder spends bitrate/30 bits per frame however fast the video plays (a real 1004-frame scan:
+// 33.6 MB at both 24 and 60 fps on Talk, 50.3 MB on Full, 10.5 MB on Email), so above 30 fps size follows frames.
+test('estimate: above 30 fps the size follows the frame count', () => {
+  assert.equal(SV.estimateBytes({ seconds: 1004 / 60, frames: 1004, preset: 'talk' }), (1004 / 30) * 8e6 / 8);
+  assert.equal(SV.estimateBytes({ seconds: 1004 / 24, frames: 1004, preset: 'talk' }), (1004 / 24) * 8e6 / 8);
+});
 test('locator: 12 edges in the unit square; quad on the first and last faces', () => {
   const dims = { nx: 40, ny: 30, nz: 20 };
   const a = SV.locator({ axis: 'z', slice: 0, depth: 20, dims }), b = SV.locator({ axis: 'z', slice: 19, depth: 20, dims });

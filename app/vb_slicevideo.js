@@ -43,8 +43,9 @@
     return { width: even(width * scale), height: even(height * scale), scale };
   }
 
-  /** Rough file size in bytes: the preset's bitrate times the playing time. */
-  const estimateBytes = ({ seconds, preset }) => seconds * PRESETS[preset].bitrate / 8;
+  /** Upper estimate of the file size in bytes: the preset's bitrate over the playing time, or over frames / 30 when
+      that is longer, since the browser's encoder budgets each frame as if the video ran at 30 fps. */
+  const estimateBytes = ({ seconds, frames, preset }) => Math.max(seconds, frames / 30) * PRESETS[preset].bitrate / 8;
 
   /** The scan's box drawn at an angle, and the slice's quad inside it, in unit coordinates (aspect kept). The first
       file (z = 0) is at the top, like the XY slider. */
