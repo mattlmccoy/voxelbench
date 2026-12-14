@@ -378,11 +378,14 @@
   }
 
   // The main slice as shown, at full resolution: slice, overlay (2-pixel outlines in rainbow), outside of the
-  // reconstruction, drawn records, scale bar, color bar and a caption line. No crosshair.
-  function slicePng() {
-    const plane = state.main, slice = currentSlice(plane), shape = CT.planeShape(plane, state.dims);
+  // reconstruction, drawn records, scale bar, color bar and a caption line. No crosshair. Any plane and slice; with
+  // `locator` (VBSliceVideo.locator result) the footer grows to hold a small 3-D wireframe at its right end.
+  function sliceCanvas(plane, slice, { locator = null } = {}) {
+    const shape = CT.planeShape(plane, state.dims);
     // Caption, scale bar and color bar sit in a footer under the slice so they cover none of it.
-    const k = Math.max(1, shape.width / 1000), foot = Math.round(64 * k);
+    const k = Math.max(1, shape.width / 1000), box = locator ? Math.round(96 * k) : 0;
+    const foot = Math.max(Math.round(64 * k), locator ? box + Math.round(12 * k) : 0);
+    const reserve = locator ? box + 14 * k : 0; // right-end width the locator takes from the caption and color bar
     const c = document.createElement('canvas');
     c.width = shape.width; c.height = shape.height + foot;
     const ctx = c.getContext('2d');
@@ -394,19 +397,42 @@
     drawOutside(ctx, flat, shape, slice);
     drawRecords(ctx, flat, slice);
     drawScaleBar(ctx, { ...flat, cssH: c.height }, k);
-    if (state.view === 'rainbow') drawColorBar(ctx, shape.width - 14 * k, c.height - 8 * k, 150 * k, 11 * k);
+    if (state.view === 'rainbow') drawColorBar(ctx, shape.width - 14 * k - reserve, c.height - 8 * k, 150 * k, 11 * k);
     const view = state.view === 'rainbow' ? `turbo, smoothed σ = ${D.SMOOTH_SIGMA} voxel for display` : 'grayscale';
     const text = `${state.folder} · ${plane} ${AXIS[plane]} = ${slice} (${(slice * state.voxelMm).toFixed(2)} mm) · ${CT.gridText(state.binFactor)} · ${view} · window ${state.window.low} to ${state.window.high}, uncalibrated`;
     ctx.save();
     let size = 11 * k;
     ctx.font = `${size}px "Space Mono", monospace`;
-    while (ctx.measureText(text).width > shape.width - 20 * k && size > 6) { size -= 0.5; ctx.font = `${size}px "Space Mono", monospace`; }
+    while (ctx.measureText(text).width > shape.width - 20 * k - reserve && size > 6) { size -= 0.5; ctx.font = `${size}px "Space Mono", monospace`; }
     ctx.fillStyle = COLOR.text; ctx.fillText(text, 10 * k, shape.height + 16 * k);
     ctx.restore();
+    if (locator) drawLocator(ctx, locator, shape.width - box - 8 * k, shape.height + (foot - box) / 2, box, AXIS[plane], k);
+    return c;
+  }
+
+  function drawLocator(ctx, loc, x, y, box, axis, k) {
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ffb454';
+    const X = (u) => x + u * box, Y = (v) => y + v * box;
+    ctx.save();
+    ctx.beginPath();
+    loc.quad.forEach(([u, v], i) => (i ? ctx.lineTo(X(u), Y(v)) : ctx.moveTo(X(u), Y(v))));
+    ctx.closePath(); ctx.globalAlpha = 0.4; ctx.fillStyle = accent; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = COLOR.text; ctx.lineWidth = Math.max(1, k);
+    ctx.beginPath();
+    for (const [x1, y1, x2, y2] of loc.edges) { ctx.moveTo(X(x1), Y(y1)); ctx.lineTo(X(x2), Y(y2)); }
+    ctx.stroke();
+    ctx.fillStyle = COLOR.text; ctx.font = `${11 * k}px "Space Mono", monospace`;
+    ctx.textAlign = 'right'; ctx.fillText(axis, x - 4 * k, y + 11 * k);
+    ctx.restore();
+  }
+
+  function slicePng() {
+    const plane = state.main, slice = currentSlice(plane), c = sliceCanvas(plane, slice);
     return new Promise((resolve) => c.toBlob((blob) => resolve({ blob, filename: `${state.folder}_${plane}_${AXIS[plane]}${slice}_${state.view}.png` }), 'image/png'));
   }
 
   App.slicePng = slicePng;
+  App.sliceCanvas = sliceCanvas;
   App.sliceLayers = { sliceRgba, overlayImage };
 
   // ---------- pointer ----------
