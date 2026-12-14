@@ -62,3 +62,6 @@ test('video type: MP4 first, WebM with a warning, none is null', () => {
   assert.deepEqual(SV.pickVideoType((t) => t.startsWith('video/webm')), { mime: 'video/webm;codecs=vp9', ext: 'webm', warn: 'Saved as WebM; PowerPoint on Windows may not play it.' });
   assert.equal(SV.pickVideoType(() => false), null);
 });
+test('video type: MP4 with the avc1 codec is tried first', () => {
+  assert.deepEqual(SV.pickVideoType((t) => t === 'video/mp4;codecs=avc1'), { mime: 'video/mp4;codecs=avc1', ext: 'mp4', warn: null });
+});

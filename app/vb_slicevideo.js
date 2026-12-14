@@ -94,9 +94,9 @@
 
   /** The best container the browser can record (isSupported is MediaRecorder.isTypeSupported), or null. */
   function pickVideoType(isSupported) {
-    if (isSupported('video/mp4')) return { mime: 'video/mp4', ext: 'mp4', warn: null };
-    for (const mime of ['video/webm;codecs=vp9', 'video/webm']) {
-      if (isSupported(mime)) return { mime, ext: 'webm', warn: 'Saved as WebM; PowerPoint on Windows may not play it.' };
+    for (const mime of ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']) {
+      if (!isSupported(mime)) continue;
+      return mime.startsWith('video/mp4') ? { mime, ext: 'mp4', warn: null } : { mime, ext: 'webm', warn: 'Saved as WebM; PowerPoint on Windows may not play it.' };
     }
     return null;
   }
