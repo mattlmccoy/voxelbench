@@ -36,7 +36,7 @@ and a PDF review sheet. Scans are read on your computer and never uploaded.
   Under each: % dense and % enclosed gas of the doped volume and the grams of base material fused on (weighed, or from
   CT). A figure set kept in the browser draws several samples at one scale: a row of cutaways with their numbers and
   a turntable film. Try it on **With a doped core**. See [docs/FIGURES.md](docs/FIGURES.md).
-- Exports: pore, region, zone, CAD-deviation, filler, wall and batch tables (CSV), a slice image (PNG) and a review sheet (PDF).
+- Exports: pore, region, zone, CAD-deviation, filler, wall and batch tables (CSV), a slice image (PNG), a slice video (MP4), with an optional ZIP of its frames, and a review sheet (PDF).
 - Three looks under Appearance in the top bar: Lab (the original instrument look, default), Mac (a Mac-style
   inspector) and Glass (frosted panels floating on a blurred copy of the scan), each light or dark (Mode: System
   follows the computer). `?skin=mac` or

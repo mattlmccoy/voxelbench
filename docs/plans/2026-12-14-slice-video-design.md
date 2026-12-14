@@ -22,6 +22,8 @@ where the slice is, how big things are, what the colors mean.
   direction" is the part's own x, y or z once leveled. Free oblique cuts are not part of this work.
 
 ## Decisions (Matt, poll 12-14)
+Hold time is one setting for all holds (default 2 s), not per hold (controller ruling 9, after the final review).
+
 1. **A video dialog**, not a one-click button and not a three-plane film. A "Save slice video…" button next to
    "Save slice (PNG)" opens a small panel:
    ```
@@ -43,7 +45,7 @@ where the slice is, how big things are, what the colors mean.
      offered, those whose main pane matches the chosen axis first, and the current slice can be added. A bookmark's
      slice is its cursor's coordinate along the chosen axis after `CT.toGrid` puts it on the current grid, exactly
      as restoring a bookmark does (`vb_bookmarks.js:19`, `ct_core.js:147`), so a bookmark saved binned or unbinned
-     lands on the right slice and the caption's mm stays true. A hold outside the slice range is listed but greyed.
+     lands on the right slice and the caption's mm stays true. A hold outside the slice range is listed but grayed.
    - **Frame images (ZIP):** the same frames as numbered PNGs, for people who cut their own video.
 
 ## Frames
