@@ -50,6 +50,7 @@
   // ---------- preview ----------
   async function play() {
     const run = ++previewRun;
+    if (!$('sliceVideoDialog').open) return;
     const p = $('svPreview'), g = p.getContext('2d');
     while (run === previewRun && !job) {
       const s = read();
@@ -74,17 +75,26 @@
     const g = c.getContext('2d'), stream = c.captureStream(0), track = stream.getVideoTracks()[0], chunks = [];
     const rec = new MediaRecorder(stream, { mimeType: type.mime, videoBitsPerSecond: V.PRESETS[s.preset].bitrate });
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    let failure = null;
     const stopped = new Promise((r) => { rec.onstop = r; });
-    rec.start(); rec.pause();
-    for (let i = 0; i < n && alive(token); i++) {
-      say(`Frame ${i + 1} of ${n}`);
-      g.drawImage(i ? frameCanvas(s, frames[i].slice) : first, 0, 0, width, height);
-      rec.resume(); track.requestFrame(); await sleep(frames[i].repeats * 1000 / s.fps); rec.pause();
+    rec.onerror = (e) => { failure = (e.error && e.error.message) || 'the recorder failed'; };
+    try {
+      rec.start(); rec.pause();
+      for (let i = 0; i < n && alive(token) && !failure; i++) {
+        if (document.hidden) { job.cancel = true; job.why = 'Recording stopped: keep this tab in front while it records. Nothing was saved.'; break; }
+        say(`Frame ${i + 1} of ${n}`);
+        g.drawImage(i ? frameCanvas(s, frames[i].slice) : first, 0, 0, width, height);
+        rec.resume(); track.requestFrame(); await sleep(frames[i].repeats * 1000 / s.fps); rec.pause();
+      }
+    } finally {
+      if (rec.state !== 'inactive') { if (rec.state === 'paused') rec.resume(); rec.stop(); await stopped; }
+      stream.getTracks().forEach((t) => t.stop());
     }
-    const ok = alive(token);
-    rec.resume(); rec.stop(); await stopped;
-    stream.getTracks().forEach((t) => t.stop());
-    return ok ? new Blob(chunks, { type: type.mime.split(';')[0] }) : null;
+    if (failure) throw new Error(`The recorder failed (${failure}); the video was not saved.`);
+    if (!alive(token)) return null;
+    const blob = new Blob(chunks, { type: type.mime.split(';')[0] });
+    if (!blob.size) throw new Error('The browser recorded nothing; the video was not saved.');
+    return blob;
   }
   /** True while the save should go on; a changed scan or a Cancel ends it. */
   function alive(token) {
@@ -111,7 +121,7 @@
     if (!type) { say('This browser cannot record video.'); return; }
     const s = read(), token = state.loadToken, base = { scan: s.scan, plane: s.plane, axis: s.axis, first: s.first, last: s.last };
     job = { cancel: false, why: 'Canceled. Nothing was saved.' };
-    previewRun++; setBusy(true);
+    previewRun++; setBusy(true); $('svHint').hidden = false;
     try {
       const video = await record(s, type, token);
       const notes = [];
@@ -125,7 +135,8 @@
     } catch (e) {
       say(`Could not save: ${e.message}`);
     } finally {
-      job = null; setBusy(false); refresh();
+      job = null; setBusy(false); $('svHint').hidden = true;
+      if ($('sliceVideoDialog').open) refresh();
     }
   }
   function setBusy(on_) {
