@@ -24,18 +24,19 @@
   const frameCanvas = (s, slice) => App.sliceCanvas(s.plane, slice, { locator: s.locator ? V.locator({ axis: s.axis, slice, depth: s.depth, dims: state.dims }) : null });
 
   function renderHolds(s) {
-    const box = $('svHolds');
+    const box = $('svHolds'), focused = [...box.querySelectorAll('input')].indexOf(document.activeElement);
     box.textContent = '';
     $('svHoldHead').hidden = !holds.length;
-    $('svHoldLabel').textContent = `Pause on (${s.holdSeconds} s each)`;
     const shown = s.plan.frames.map((f) => f.slice);
     holds.forEach((h) => {
       const out = h.slice < s.first || h.slice > s.last, used = out ? h.slice : shown.reduce((b, v) => (Math.abs(v - h.slice) < Math.abs(b - h.slice) ? v : b), shown[0]), label = document.createElement('label'), cb = document.createElement('input');
-      cb.type = 'checkbox'; cb.checked = h.on; cb.addEventListener('change', () => { h.on = cb.checked; refresh(); });
-      label.className = out ? 'off' : ''; label.title = out ? 'Outside the range, so it is not used' : used !== h.slice ? `Bookmarked at slice ${h.slice}` : '';
-      label.append(cb, `${h.name}, slice ${used}`);
+      cb.type = 'checkbox'; cb.checked = h.on && !h.outside; cb.disabled = h.outside; cb.addEventListener('change', () => { h.on = cb.checked; refresh(); });
+      label.className = out ? 'off' : '';
+      label.title = h.outside ? 'This bookmark is past the slices loaded, so it is not used' : out ? 'Outside the range, so it is not used' : used !== h.slice ? `Bookmarked at slice ${h.slice}` : '';
+      label.append(cb, h.outside ? `${h.name}, slice ${h.slice} (not loaded)` : `${h.name}, slice ${used}`);
       box.append(label);
     });
+    if (focused >= 0) box.querySelectorAll('input')[focused]?.focus(); // the list is redrawn, so keep keyboard focus in place
   }
   function refresh() {
     if (!state.dims) return;
@@ -53,21 +54,19 @@
   }
 
   // ---------- preview ----------
+  /** One pass through the video, then it rests on the last frame; a settings change or a click on it plays it again. */
   async function play() {
     const run = ++previewRun;
-    if (!$('sliceVideoDialog').open) return;
-    const p = $('svPreview'), g = p.getContext('2d');
-    while (run === previewRun && !job) {
-      const s = read();
-      for (const f of s.plan.frames) {
-        if (run !== previewRun) return;
-        try {
-          const c = frameCanvas(s, f.slice);
-          p.width = 320; p.height = Math.round(c.height * 320 / c.width);
-          g.drawImage(c, 0, 0, p.width, p.height);
-        } catch (e) { say(`Preview stopped: ${e.message}`); return; }
-        await sleep(f.repeats * 1000 / s.fps);
-      }
+    if (!$('sliceVideoDialog').open || job) return;
+    const p = $('svPreview'), g = p.getContext('2d'), s = read();
+    for (const f of s.plan.frames) {
+      if (run !== previewRun) return;
+      try {
+        const c = frameCanvas(s, f.slice);
+        p.width = 320; p.height = Math.round(c.height * 320 / c.width);
+        g.drawImage(c, 0, 0, p.width, p.height);
+      } catch (e) { say(`Preview stopped: ${e.message}`); return; }
+      await sleep(f.repeats * 1000 / s.fps);
     }
   }
 
@@ -87,7 +86,7 @@
       rec.start(); rec.pause();
       let due = 0, played = 0; // ms owed vs. spent resumed, so each sleep's overshoot is taken off the next
       for (let i = 0; i < n && alive(token) && !failure; i++) {
-        if (document.hidden) { job.cancel = true; job.why = 'Recording stopped: keep this tab in front while it records. Nothing was saved.'; break; }
+        if (document.hidden) { stop('the tab went to the background; keep it in front while it records'); break; }
         say(`Drawing image ${i + 1} of ${n}`);
         g.drawImage(i ? frameCanvas(s, frames[i].slice) : first, 0, 0, width, height);
         due += frames[i].repeats * 1000 / s.fps;
@@ -105,9 +104,11 @@
     if (!blob.size) throw new Error('The browser recorded nothing; the video was not saved.');
     return blob;
   }
+  /** Ends the save, keeping the first reason given. */
+  function stop(why) { if (!job.cancel) { job.cancel = true; job.why = why; } }
   /** True while the save should go on; a changed scan or a Cancel ends it. */
   function alive(token) {
-    if (state.loadToken !== token && !job.cancel) { job.cancel = true; job.why = 'The scan changed, so nothing was saved.'; }
+    if (state.loadToken !== token) stop('the scan changed');
     return !job.cancel;
   }
   /** The frames as PNGs, one at a time, for zipFiles; each planned frame once, however long it is held. */
@@ -129,7 +130,7 @@
     const type = window.MediaRecorder && V.pickVideoType((t) => MediaRecorder.isTypeSupported(t));
     if (!type) { say('This browser cannot record video.'); return; }
     const s = read(), token = state.loadToken, base = { scan: s.scan, plane: s.plane, axis: s.axis, first: s.first, last: s.last };
-    job = { cancel: false, why: 'Canceled. Nothing was saved.' };
+    job = { cancel: false, why: null, token };
     previewRun++; setBusy(true); $('svHint').hidden = false;
     try {
       const video = await record(s, type, token);
@@ -138,9 +139,9 @@
       if (video && type.warn) notes.push(type.warn);
       if (video && s.zip && notes[0] !== 'Save canceled.') {
         const zip = await E.zipFiles(pngs(s, token));
-        notes.push(alive(token) ? await put(V.videoName({ ...base, ext: 'zip' }), zip) : 'ZIP canceled.');
+        notes.push(alive(token) ? await put(V.videoName({ ...base, ext: 'zip' }), zip) : `ZIP not saved: ${job.why}.`);
       }
-      say(video ? notes.join(' ') : job.why);
+      say(video ? notes.join(' ') : `Nothing was saved: ${job.why}.`);
     } catch (e) {
       say(`Could not save: ${e.message}`);
     } finally {
@@ -153,7 +154,7 @@
     syncExtent();
   }
   function cancel() {
-    if (job) { job.cancel = true; return; }
+    if (job) { stop('you pressed Cancel'); return; }
     $('sliceVideoDialog').close();
   }
 
@@ -172,8 +173,8 @@
   function resetRange() {
     const axis = $('svAxis').value, depth = depthOf(axis);
     $('svFirst').value = 0; $('svLast').value = depth - 1;
-    holds = V.bookmarkHolds({ bookmarks: App.sampleNow().bookmarks || [], axis, binFactor: state.binFactor, toGrid: CT.toGrid })
-      .map((h) => ({ name: h.name, slice: Math.min(depth - 1, Math.max(0, h.slice)), on: true }));
+    holds = V.bookmarkHolds({ bookmarks: App.sampleNow().bookmarks || [], axis, binFactor: state.binFactor, depth, toGrid: CT.toGrid })
+      .map((h) => ({ name: h.name, slice: h.slice, outside: h.outside, on: !h.outside }));
   }
   async function useExtent() {
     const s = read(), token = state.loadToken;
@@ -196,14 +197,15 @@
     $('svGo').addEventListener('click', save);
     $('svCancel').addEventListener('click', cancel);
     $('svExtent').addEventListener('click', useExtent);
+    $('svPreview').addEventListener('click', play);
     $('svAddHold').addEventListener('click', () => {
       const s = read(), slice = CT.planeOf(s.plane, state.cursor).slice;
-      if (!holds.some((h) => h.slice === slice)) holds.push({ name: 'Current', slice, on: true });
+      if (!holds.some((h) => h.slice === slice)) holds.push({ name: 'Current', slice, outside: false, on: true });
       refresh();
     });
     $('svAxis').addEventListener('change', () => { resetRange(); refresh(); });
     dlg.addEventListener('input', (e) => { if (e.target.id !== 'svAxis') refresh(); });
-    dlg.addEventListener('close', () => { previewRun++; if (job) { job.cancel = true; job.why = 'Canceled. Nothing was saved.'; } });
+    dlg.addEventListener('close', () => { previewRun++; if (job) stop(state.loadToken !== job.token ? 'the scan changed' : 'the dialog was closed'); });
   });
   App.sliceVideo = { open, cancel };
 }(window.CTApp));

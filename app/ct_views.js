@@ -412,7 +412,7 @@
 
   function drawLocator(ctx, loc, x, y, box, axis, k) {
     const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ffb454';
-    const X = (u) => x + u * box, Y = (v) => y + v * box;
+    const pad = 12 * k, X = (u) => x + pad + u * (box - 2 * pad), Y = (v) => y + pad + v * (box - 2 * pad); // pad holds the axis labels
     ctx.save();
     ctx.beginPath();
     loc.quad.forEach(([u, v], i) => (i ? ctx.lineTo(X(u), Y(v)) : ctx.moveTo(X(u), Y(v))));
@@ -421,8 +421,12 @@
     ctx.beginPath();
     for (const [x1, y1, x2, y2] of loc.edges) { ctx.moveTo(X(x1), Y(y1)); ctx.lineTo(X(x2), Y(y2)); }
     ctx.stroke();
-    ctx.fillStyle = COLOR.text; ctx.font = `${11 * k}px "Space Mono", monospace`;
-    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(axis, x - 4 * k, y + box / 2);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const { text, at } of loc.labels) { // the slicing axis in the accent, the other two in the text color
+      ctx.fillStyle = text === axis ? accent : COLOR.text;
+      ctx.font = `${text === axis ? 'bold ' : ''}${11 * k}px "Space Mono", monospace`;
+      ctx.fillText(text, X(at[0]), Y(at[1]));
+    }
     ctx.restore();
   }
 

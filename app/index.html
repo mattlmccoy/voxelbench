@@ -84,7 +84,7 @@
 <dialog class="libdialog svdialog" id="sliceVideoDialog" aria-labelledby="svTitle">
   <form method="dialog">
     <h2 id="svTitle">Save slice video</h2>
-    <canvas id="svPreview" width="320" height="180" aria-label="Preview of the video"></canvas>
+    <canvas id="svPreview" width="320" height="180" aria-label="Preview of the video; click to play it again" title="Click to play again"></canvas>
     <div class="svgrid">
       <label>Direction <select id="svAxis"><option value="z">z (XY)</option><option value="y">y (XZ)</option><option value="x">x (YZ)</option></select></label>
       <label>First slice <input type="number" id="svFirst" min="0" step="1"></label>
@@ -99,7 +99,7 @@
       <label><input type="checkbox" id="svLocator" checked> Show where the slice is</label>
       <label><input type="checkbox" id="svZip"> Also save the frames as a ZIP of PNGs</label>
     </div>
-    <div class="row svleft" id="svHoldHead"><span class="muted" id="svHoldLabel">Pause on (2 s each)</span> <label>Pause for <input type="number" id="svHoldSecs" min="0.5" max="10" step="0.5" value="2"> s</label></div>
+    <div class="row svleft" id="svHoldHead"><label>Pause on these slices for <input type="number" id="svHoldSecs" min="0.5" max="10" step="0.5" value="2"> s each</label></div>
     <div class="svholds" id="svHolds"></div>
     <div class="row svleft"><button type="button" id="svAddHold">+ Current slice</button></div>
     <p class="mono" id="svLine"></p>
