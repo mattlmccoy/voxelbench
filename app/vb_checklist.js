@@ -192,15 +192,21 @@
     const popover = (button, panel) => window.VBSkin.wirePopover({ doc, button: $(button), panel: $(panel) });
     const menu = $('tbExportMenu');
     const closeExports = popover('tbExports', 'tbExportMenu');
-    for (const source of $('step4').querySelectorAll('.exportrow button')) {
-      if (source.id === 'savePoreRun' || source.id === 'exportSheet') continue;
+    const addItem = (source, run) => {
       const item = el('button');
       item.type = 'button'; item.setAttribute('role', 'menuitem');
       item.textContent = source.textContent;
       mirrorDisabled(source, item);
-      item.addEventListener('click', () => { closeExports(); viaStep4(source)(); });
+      item.addEventListener('click', () => { closeExports(); run(); });
       menu.append(item);
+    };
+    for (const source of $('step4').querySelectorAll('.exportrow button')) {
+      if (source.id === 'savePoreRun' || source.id === 'exportSheet') continue;
+      addItem(source, viaStep4(source));
     }
+    // The main slice as an image or a video: copies of the buttons at the foot of the Layers panel, which starts collapsed.
+    menu.append(el('p', 'skinmenuhead', 'Main slice'));
+    for (const id of ['saveSlice', 'saveSliceVideo']) addItem($(id), () => $(id).click());
     popover('tbBookmarks', 'tbBookmarkPanel');
     // File: openers, the project and the tour. A pick closes it (a file input on its change, after the dialog).
     const closeFile = popover('tbFile', 'tbFileMenu');
